@@ -31,7 +31,7 @@ public class ConsolaMenu {
         printBanner();
 
         if (this.agronomo.getTerrenos().isEmpty()) {
-            System.out.println(">> Aún no tiene terrenos registrados. Registre su primer terreno (opción 7).");
+            System.out.println(">> Aún no tiene terrenos registrados. Registre su primer terreno (opción 5).");
             System.out.println();
         } else {
             activarTerreno(this.agronomo.getTerrenos().get(0));
@@ -40,11 +40,11 @@ public class ConsolaMenu {
         boolean running = true;
         while (running) {
             printMenuOptions();
-            int choice = Validador.leerEntero(this.scanner, "Seleccione una opción: ", 0, 10);
+            int choice = Validador.leerEntero(this.scanner, "Seleccione una opción: ", 0, 8);
             System.out.println();
 
-            if (((choice >= 1 && choice <= 6) || choice == 9) && this.terreno == null) {
-                System.out.println(">> Primero registre o seleccione un terreno (opciones 7 u 8).");
+            if (((choice >= 1 && choice <= 4) || choice == 7) && this.terreno == null) {
+                System.out.println(">> Primero registre o seleccione un terreno (opciones 5 u 6).");
                 System.out.println();
                 continue;
             }
@@ -56,32 +56,26 @@ public class ConsolaMenu {
                     }
                     break;
                 case 2:
-                    handleAddReading();
-                    break;
-                case 3:
                     handleEditReading();
                     break;
-                case 4:
-                    handleDeleteReading();
-                    break;
-                case 5:
+                case 3:
                     handleAnalyzeSensor();
                     break;
-                case 6:
+                case 4:
                     synchronized (this.terreno) {
                         handleSummaryReport();
                     }
                     break;
-                case 7:
+                case 5:
                     handleRegisterTerrain();
                     break;
-                case 8:
+                case 6:
                     handleSelectTerrain();
                     break;
-                case 9:
+                case 7:
                     handleConnectEsp32();
                     break;
-                case 10:
+                case 8:
                     handleEsp32Status();
                     break;
                 case 0:
@@ -129,7 +123,7 @@ public class ConsolaMenu {
     private void handleSelectTerrain() {
         List<Terreno> terrenos = this.agronomo.getTerrenos();
         if (terrenos.isEmpty()) {
-            System.out.println(">> No tiene terrenos registrados. Use la opción 7.");
+            System.out.println(">> No tiene terrenos registrados. Use la opción 5.");
             return;
         }
 
@@ -166,15 +160,13 @@ public class ConsolaMenu {
         System.out.println(" Sensor ESP32: " + resumenEsp32());
         System.out.println("------------------------------------------------------------------");
         System.out.println(" 1. Ver todas las lecturas del terreno");
-        System.out.println(" 2. Registrar nueva lectura de sensor");
-        System.out.println(" 3. Editar humedad de una lectura");
-        System.out.println(" 4. Eliminar una lectura");
-        System.out.println(" 5. Analizar un sensor");
-        System.out.println(" 6. Mostrar reporte consolidado de todos los sensores");
-        System.out.println(" 7. Registrar nuevo terreno");
-        System.out.println(" 8. Seleccionar terreno de trabajo");
-        System.out.println(" 9. Conectar / desconectar sensor ESP32 (WiFi)");
-        System.out.println("10. Ver estado del sensor ESP32 (humedad en vivo)");
+        System.out.println(" 2. Editar humedad de una lectura");
+        System.out.println(" 3. Analizar un sensor");
+        System.out.println(" 4. Mostrar reporte consolidado de todos los sensores");
+        System.out.println(" 5. Registrar nuevo terreno");
+        System.out.println(" 6. Seleccionar terreno de trabajo");
+        System.out.println(" 7. Conectar / desconectar sensor ESP32 (WiFi)");
+        System.out.println(" 8. Ver estado del sensor ESP32 (humedad en vivo)");
         System.out.println(" 0. Cerrar sesión");
         System.out.println("------------------------------------------------------------------");
     }
@@ -200,35 +192,6 @@ public class ConsolaMenu {
         System.out.println("-----------------------------------------------------------------------");
         System.out.printf("Total de lecturas: %d%n", total);
         System.out.println("=======================================================================");
-    }
-
-    private void handleAddReading() {
-        System.out.println("--- AGREGAR NUEVA LECTURA AL TERRENO ---");
-        String newId = this.database.generarSiguienteId(this.terreno);
-        System.out.printf("ID de Lectura generado: %s%n", newId);
-
-        String date = Validador.leerFecha(this.scanner, "Ingrese Fecha/Hora (ej. 2026-11-01 08:30): ");
-        double humidity = Validador.leerDecimal(this.scanner, "Ingrese Nivel de Humedad (%): ", 0.0, 100.0);
-        String sensorId = Validador.leerTexto(this.scanner, "Ingrese ID del Sensor (ej. SEN-PALM-01): ").toUpperCase();
-
-        // synchronized: el ESP32 (opción 9) también escribe en este terreno desde otro hilo
-        synchronized (this.terreno) {
-            // Si el ESP32 guardó una lectura mientras se escribía, el ID se recalcula para no repetirlo
-            newId = this.database.generarSiguienteId(this.terreno);
-
-            Sensor sensor = this.terreno.buscarSensor(sensorId);
-            if (sensor == null) {
-                sensor = new Sensor(sensorId, "Parcela-" + sensorId, 2.8, 1.2);
-                this.terreno.agregarSensor(sensor);
-            }
-
-            Lectura nuevaLectura = new Lectura(newId, date, humidity);
-            if (sensor.registrarLectura(nuevaLectura) && this.database.guardarTerrenoEnCsv(this.terreno)) {
-                System.out.printf(">> Lectura %s agregada exitosamente al sensor %s y guardada en CSV!%n", newId, sensorId);
-            } else {
-                System.out.println(">> Error: No se pudo registrar la lectura en el archivo CSV.");
-            }
-        }
     }
 
     private void handleEditReading() {
@@ -257,27 +220,6 @@ public class ConsolaMenu {
                 System.out.printf(">> Lectura %s actualizada a %.2f%% en el CSV!%n", id, newHumidity);
             } else {
                 System.out.println(">> Error al actualizar el archivo CSV.");
-            }
-        }
-    }
-
-    private void handleDeleteReading() {
-        System.out.println("--- ELIMINAR LECTURA DEL TERRENO ---");
-        String id = Validador.leerTexto(this.scanner, "Ingrese ID de Lectura a eliminar: ");
-
-        synchronized (this.terreno) {
-            boolean eliminado = false;
-            for (Sensor s : this.terreno.getSensores()) {
-                if (s.eliminarLecturaPorId(id)) {
-                    eliminado = true;
-                    break;
-                }
-            }
-
-            if (eliminado && this.database.guardarTerrenoEnCsv(this.terreno)) {
-                System.out.printf(">> Lectura %s eliminada exitosamente del CSV.%n", id);
-            } else {
-                System.out.printf(">> No se encontró la lectura '%s' o no se pudo eliminar.%n", id);
             }
         }
     }
@@ -416,12 +358,12 @@ public class ConsolaMenu {
                 datos.get("sensor"), datos.get("humedad"), datos.get("estado"));
         System.out.printf(">> Se guardará 1 lectura promediada cada %d min en data/readings_%s.csv%n",
                 minutos, this.terreno.getCodigo());
-        System.out.println(">> Puede seguir usando el menú; la lectura continúa en segundo plano (ver opción 10).");
+        System.out.println(">> Puede seguir usando el menú; la lectura continúa en segundo plano (ver opción 8).");
     }
 
     private void handleEsp32Status() {
         if (this.esp32 == null) {
-            System.out.println(">> No hay un sensor ESP32 conectado. Use la opción 9.");
+            System.out.println(">> No hay un sensor ESP32 conectado. Use la opción 7.");
             return;
         }
         ClienteEsp32 c = this.esp32;
@@ -457,11 +399,11 @@ public class ConsolaMenu {
 
     private String resumenEsp32() {
         if (this.esp32 == null) {
-            return "desconectado (opción 9)";
+            return "desconectado (opción 7)";
         }
         Map<String, String> d = this.esp32.getUltimaLectura();
         if (!this.esp32.isConectado() || d == null) {
-            return "SIN RESPUESTA (ver opción 10)";
+            return "SIN RESPUESTA (ver opción 8)";
         }
         return String.format("%s | %s%% | %s", d.get("sensor"), d.get("humedad"), d.get("estado"));
     }

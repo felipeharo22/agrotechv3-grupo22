@@ -47,7 +47,7 @@ public class ClienteEsp32 implements Runnable {
     private Thread hilo;
     private volatile boolean activo;
 
-    // Estado visible desde el menú (opción 10)
+    // Estado visible desde el menú (opción 8)
     private volatile boolean conectado;
     private volatile String ultimoError;
     private volatile Map<String, String> ultimaLectura;
